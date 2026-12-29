@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release Tag Name (e.g. v0.1)'
+        description: 'Release Tag Name (e.g. v0.0.3)'
         required: true
-        default: 'v0.1'
+        default: 'v0.0.3'
 
 permissions:
   contents: write
@@ -29,25 +29,42 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore KerkenezVoice.csproj
 
-      - name: Publish Single-File Executable
+      - name: Resolve Release Version
+        id: version
+        shell: pwsh
         run: |
-          dotnet publish KerkenezVoice.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o release_output
+          $tag = if ("${{ github.event.inputs.tag_name }}" -ne "") { "${{ github.event.inputs.tag_name }}" } else { "${{ github.ref_name }}" }
+          $semver = $tag -replace '^[vV]', ''
+          $core = ($semver -split '-', 2)[0]
+          $parts = @($core -split '\.' | Where-Object { $_ -match '^\d+$' })
+          while ($parts.Count -lt 4) { $parts += '0' }
+          $asmVersion = ($parts[0..3]) -join '.'
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "semver=$semver" >> $env:GITHUB_OUTPUT
+          "asm_version=$asmVersion" >> $env:GITHUB_OUTPUT
+          Write-Host "Resolved tag=$tag, semver=$semver, asm_version=$asmVersion"
+
+      - name: Publish Single-File Executable
+        shell: pwsh
+        run: |
+          dotnet publish KerkenezVoice.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version="${{ steps.version.outputs.semver }}" -p:FileVersion="${{ steps.version.outputs.asm_version }}" -p:AssemblyVersion="${{ steps.version.outputs.asm_version }}" -o release_output
 
       - name: Package Release ZIP
         shell: pwsh
         run: |
-          $tag = if ("${{ github.event.inputs.tag_name }}" -ne "") { "${{ github.event.inputs.tag_name }}" } else { "${{ github.ref_name }}" }
+          $tag = "${{ steps.version.outputs.tag }}"
           Compress-Archive -Path release_output\KerkenezVoice.exe, config.json, run.bat, README.md, LICENSE -DestinationPath "KerkenezVoice-$tag-win-x64.zip" -Force
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.tag_name || github.ref_name }}
-          name: "Kerkenez Voice ${{ github.event.inputs.tag_name || github.ref_name }}"
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: "Kerkenez Voice ${{ steps.version.outputs.tag }}"
           prerelease: false
           draft: false
+          generate_release_notes: true
           body: |
-            ### Kerkenez Voice Release (${{ github.event.inputs.tag_name || github.ref_name }})
+            ### Kerkenez Voice Release (${{ steps.version.outputs.tag }})
             
             Standalone Windows C# (.NET 10 / ONNX Runtime) desktop application for Kokoro TTS, aligned with the Kerkenez Suite.
             
@@ -60,7 +77,7 @@ jobs:
 
             #### Download
             - **`KerkenezVoice.exe`** (Portable single-file executable)
-            - **`KerkenezVoice-${{ github.event.inputs.tag_name || github.ref_name }}-win-x64.zip`** (Complete archive with batch runner and default config)
+            - **`KerkenezVoice-${{ steps.version.outputs.tag }}-win-x64.zip`** (Complete archive with batch runner and default config)
 
             *Requirements: Windows 10/11 (64-bit), [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0/runtime).*
           files: |

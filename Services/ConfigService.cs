@@ -214,7 +214,7 @@ namespace KerkenezVoice.Services
 
         private static AppSettings HealAndNormalizeSettings(AppSettings s)
         {
-            if (string.IsNullOrWhiteSpace(s.AppVersion)) s.AppVersion = "1.0.0";
+            if (string.IsNullOrWhiteSpace(s.AppVersion)) s.AppVersion = UninstallRegistrationService.CurrentVersion;
             if (string.IsNullOrWhiteSpace(s.Language)) s.Language = "en";
             if (string.IsNullOrWhiteSpace(s.Voice)) s.Voice = "af_heart";
             if (string.IsNullOrWhiteSpace(s.Format)) s.Format = "wav";

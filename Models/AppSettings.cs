@@ -10,7 +10,7 @@ namespace KerkenezVoice.Models
         // -------------------------------------------------------------
         // Core Shell & Window Preferences (Aligned with Kerkenez Suite)
         // -------------------------------------------------------------
-        public string AppVersion { get; set; } = "1.0.0";
+        public string AppVersion { get; set; } = "0.0.3";
         public string Language { get; set; } = "en"; // "en", "tr"
 
         public double WindowWidthScale { get; set; } = 0.60;

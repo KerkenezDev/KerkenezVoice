@@ -61,6 +61,7 @@ namespace KerkenezVoice
             }
 
             UninstallRegistrationService.RegisterOrUpdate();
+            ShortcutService.MigrateLegacyStartMenuShortcut();
 
             // Global unhandled exception catching
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);

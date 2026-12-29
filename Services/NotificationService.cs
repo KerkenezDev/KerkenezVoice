@@ -24,9 +24,7 @@ namespace KerkenezVoice.Services
 
             try
             {
-                string startMenuLnk = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.Programs),
-                    "Kerkenez Voice.lnk");
+                string startMenuLnk = ShortcutService.StartMenuShortcutPath;
 
                 if (File.Exists(startMenuLnk))
                 {

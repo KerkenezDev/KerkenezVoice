@@ -1,12 +1,21 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace KerkenezVoice.Services
 {
     public static class ShortcutService
     {
+        public static string StartMenuFolder => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.Programs),
+            "Kerkenez");
+
         public static string StartMenuShortcutPath => Path.Combine(
+            StartMenuFolder,
+            "Kerkenez Voice.lnk");
+
+        public static string LegacyStartMenuShortcutPath => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.Programs),
             "Kerkenez Voice.lnk");
 
@@ -14,7 +23,34 @@ namespace KerkenezVoice.Services
             Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
             "Kerkenez Voice.lnk");
 
-        public static bool ShortcutsExist => File.Exists(StartMenuShortcutPath) || File.Exists(DesktopShortcutPath);
+        public static bool ShortcutsExist =>
+            File.Exists(StartMenuShortcutPath) ||
+            File.Exists(LegacyStartMenuShortcutPath) ||
+            File.Exists(DesktopShortcutPath);
+
+        public static void MigrateLegacyStartMenuShortcut()
+        {
+            if (!File.Exists(LegacyStartMenuShortcutPath)) return;
+
+            if (!File.Exists(StartMenuShortcutPath))
+            {
+                if (!CreateShortcuts(createDesktop: false, createStartMenu: true))
+                {
+                    return;
+                }
+            }
+
+            DeleteLegacyStartMenuShortcut();
+        }
+
+        private static void DeleteLegacyStartMenuShortcut()
+        {
+            try
+            {
+                if (File.Exists(LegacyStartMenuShortcutPath)) File.Delete(LegacyStartMenuShortcutPath);
+            }
+            catch { }
+        }
 
         public static bool CreateShortcuts(bool createDesktop = true, bool createStartMenu = true)
         {
@@ -39,6 +75,8 @@ namespace KerkenezVoice.Services
                     startMenuShortcut.Description = "Kerkenez Voice - Local Text-to-Speech";
                     startMenuShortcut.IconLocation = exePath + ",0";
                     startMenuShortcut.Save();
+
+                    DeleteLegacyStartMenuShortcut();
                 }
 
                 if (createDesktop)
@@ -68,6 +106,17 @@ namespace KerkenezVoice.Services
             try
             {
                 if (File.Exists(StartMenuShortcutPath)) File.Delete(StartMenuShortcutPath);
+            }
+            catch { }
+
+            DeleteLegacyStartMenuShortcut();
+
+            try
+            {
+                if (Directory.Exists(StartMenuFolder) && !Directory.EnumerateFileSystemEntries(StartMenuFolder).Any())
+                {
+                    Directory.Delete(StartMenuFolder, recursive: false);
+                }
             }
             catch { }
 
